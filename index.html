@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176b5b">
+<link rel="manifest" href="manifest.webmanifest">
+<title>魚類調査アプリ 試作版</title>
+<style>
+:root{--green:#176b5b;--green2:#e8f3ef;--ink:#1d2926;--muted:#687772;--line:#d9e2de;--bg:#f4f7f5;--white:#fff;--red:#b33a35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;font-size:16px}
+header{background:var(--green);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0002}
+header .sub{font-size:12px;opacity:.85}header h1{font-size:19px;margin:0 0 3px}
+main{max-width:850px;margin:auto;padding:14px 12px 40px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 1px 3px #18382b0a}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 5px}
+input,select,textarea{width:100%;font:inherit;border:1px solid #cbd7d1;border-radius:9px;padding:11px;background:#fff;color:var(--ink);min-height:44px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--green);color:white;min-height:44px;cursor:pointer}
+button.secondary{background:var(--green2);color:var(--green);border:1px solid #c7ded5}
+button.danger{background:#fff1f0;color:var(--red);border:1px solid #efc8c5}
+button.small{min-height:36px;padding:7px 10px;font-size:13px}
+button:disabled{opacity:.45}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1;min-width:0}.row .fit{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:12px}.tabs button{white-space:nowrap;flex:1}
+.tabs button.active{background:#0d4c41;outline:2px solid #a8d5c8}
+.muted{color:var(--muted);font-size:13px}.tiny{font-size:12px;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:7px;max-height:235px;overflow:auto}
+.fishitem{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px;background:#fff;text-align:left;color:var(--ink);width:100%}
+.fishitem.active{border:2px solid var(--green);background:var(--green2);padding:8px}
+.saved-item{display:flex;gap:8px;align-items:stretch}.saved-item .saved-load{flex:1;min-width:0}.saved-item .saved-delete{flex:0 0 64px;align-self:center}
+.env-point{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;margin-top:8px}.env-point .coords{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.env-photos{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.env-photo{width:min(100%,190px);border:1px solid var(--line);border-radius:9px;padding:7px}.env-photo img{display:block;width:100%;height:125px;object-fit:cover;border-radius:6px}.env-photo .actions{margin-top:6px}.env-photo .actions button{flex:1}.photo-input{padding:7px;font-size:13px;min-height:42px}.fish-photo-section{margin-top:20px;padding-top:14px;border-top:2px solid var(--line)}.fish-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px}.fish-photo-card{min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}.fish-photo-card img{display:block;width:100%;height:130px;object-fit:cover;border-radius:7px}.fish-photo-card label{margin:7px 0 4px}.fish-photo-card input,.fish-photo-card select{min-height:38px;padding:7px;font-size:14px}.fish-photo-card .actions button{padding:6px 7px;font-size:12px}.photo-add-label{margin-top:12px;font-weight:650}.survey-number{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;margin:0 8px;border-radius:9px;background:#176b5b;color:#fff;font-size:16px;font-weight:800;flex:0 0 auto;box-shadow:0 1px 3px #0002}
+.fishitem .name{font-weight:650;flex:1}.fishitem .meta{font-size:12px;color:var(--muted);white-space:nowrap}
+.lengthgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lengthcell{display:flex;align-items:center;gap:6px}.lengthcell span{font-size:12px;color:var(--muted);width:22px;flex:0 0 22px;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}.lengthcell input{display:block;box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;height:42px;padding:8px 6px;font-size:18px;line-height:1.2;text-align:center;touch-action:manipulation}
+.stat{background:var(--green2);border-radius:10px;padding:10px;text-align:center}.stat b{font-size:21px;display:block}
+.hidden{display:none!important}.notice{background:#fff8e8;border:1px solid #f0dca8;padding:10px;border-radius:9px;font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+@media(min-width:650px){.lengthgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.maincols{display:grid;grid-template-columns: minmax(240px, .85fr) minmax(350px,1.4fr);gap:12px;align-items:start}.stickybox{position:sticky;top:105px}}
+</style>
+</head>
+<body>
+<header><h1>魚類調査アプリ</h1><div class="sub">試作版 v20 ・ 写真IndexedDB保存・環境名変更対応（HTTPSで初回アクセス後）</div></header>
+<main>
+  <div class="tabs">
+    <button class="active" data-tab="survey">調査入力</button>
+    <button class="secondary" data-tab="saved">保存済み</button>
+    <button class="secondary" data-tab="masters">マスター</button>
+    <button class="secondary" data-tab="backup">出力・バックアップ</button>
+  </div>
+
+  <section id="tab-survey">
+    <button id="newSurvey" class="secondary" style="width:100%;margin:0 0 12px">＋ 地点調査を追加</button>
+    <div class="card">
+      <h2>① 調査・地点情報</h2>
+      <div class="grid2">
+        <div><label>調査地点</label><input id="locationInput" list="locationOptions" placeholder="地点名を検索・入力"></div>
+        <div><label>調査日</label><input id="surveyDate" type="date"></div>
+      </div>
+      <datalist id="locationOptions"></datalist>
+      <div class="grid2">
+        <div>
+          <label>調査開始時刻</label>
+          <div class="row"><input id="startTime" type="time"><button type="button" class="secondary fit small" id="setStartNow">現在時刻</button></div>
+        </div>
+        <div>
+          <label>調査終了時刻</label>
+          <div class="row"><input id="endTime" type="time"><button type="button" class="secondary fit small" id="setEndNow">現在時刻</button></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div><label>天候</label><input id="weather" placeholder="例：晴れ"></div>
+        <div><label>気温 ℃</label><input id="airTemp" inputmode="decimal" placeholder="例：24.5"></div>
+        <div><label>水温 ℃</label><input id="waterTemp" inputmode="decimal" placeholder="例：18.5"></div>
+      </div>
+      <label>備考</label><textarea id="notes" rows="3" placeholder="調査時の状況など"></textarea>
+      <div style="margin-top:12px">
+        <button id="saveSurvey" style="width:100%">この調査を保存</button>
+      </div>
+      <div class="tiny" id="saveStatus" style="margin-top:8px">入力内容は端末内に自動保存されます。</div>
+    </div>
+
+    <div class="card">
+      <h2>② 環境ポイント（GPS）</h2>
+      <p class="muted">環境名だけでも保存できます。GPSが取得できた場合は座標・測位精度も一緒に記録します。</p>
+      <div id="environmentPoints" class="list" style="max-height:none"></div>
+      <button id="addEnvironmentPoint" class="secondary" style="width:100%;margin-top:10px">＋ 環境ポイントを追加</button>
+      <div id="environmentPointForm" class="hidden" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+        <label>環境名</label>
+        <input id="environmentName" placeholder="例：瀬、淵、ワンド、河岸">
+        <div class="actions" style="margin-top:8px">
+          <button id="captureEnvironmentPoint">GPSを取得して登録</button>
+          <button id="saveEnvironmentNameOnly" class="secondary">環境名だけで保存</button>
+          <button id="cancelEnvironmentPoint" class="secondary">キャンセル</button>
+        </div>
+        <div id="gpsStatus" class="tiny" style="margin-top:8px">GPSが使えない場合は「環境名だけで保存」を押してください。</div>
+        <p class="tiny">登録後、各環境ポイントに写真を追加できます。写真は地点名・環境名を使ったファイル名で保存できます。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>③ 魚類記録</h2>
+      <label>魚種を検索（途中の文字でも検索できます）</label>
+      <input id="fishSearch" placeholder="魚種名を入力して候補を絞り込み">
+      <div id="fishCandidates" class="list hidden" style="max-height:155px;margin-top:8px"></div>
+      <div class="tiny" style="margin-top:7px">候補を選ぶと魚種一覧に追加されます。既に登録済みなら、その魚種の入力画面に戻ります。</div>
+    </div>
+
+    <div class="maincols">
+      <div class="card stickybox">
+        <h2>登録済み魚種一覧</h2>
+        <div class="tiny" style="margin-bottom:8px">魚種を選択すると右側の入力欄が切り替わります。</div>
+        <div id="fishList" class="list"></div>
+      </div>
+      <div class="card">
+        <div id="fishEditorEmpty" class="muted">魚種を検索して選択してください。</div>
+        <div id="fishEditor" class="hidden">
+          <div class="row" style="justify-content:space-between">
+            <h2 id="selectedFishName">魚種名</h2>
+            <button id="removeFish" class="danger small fit">一覧から削除</button>
+          </div>
+          <label>体長の単位</label>
+          <select id="unit"><option value="cm">cm</option><option value="mm">mm</option></select>
+          <div class="row" style="margin:10px 0">
+            <div class="stat"><span class="tiny">体長記録数</span><b id="measuredCount">0</b></div>
+            <div class="stat"><span class="tiny">合計個体数</span><b id="totalCount">0</b></div>
+          </div>
+          <h3>体長（小数点以下1桁まで）</h3>
+          <div id="lengthGrid" class="lengthgrid"></div>
+          <button id="addLengths" class="secondary" style="width:100%;margin-top:10px">＋ 10個追加</button>
+          <label>追加個体数（体長を測定していない個体）</label>
+          <input id="extraCount" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+          <div class="notice" style="margin-top:10px">合計個体数 ＝ 体長を入力した個体数 ＋ 追加個体数</div>
+          <div class="fish-photo-section">
+            <h3>生物写真（体長計測とは別管理）</h3>
+            <p class="tiny">種の確認・同定用などの写真を記録します。写真ごとに採取環境とメモを設定できます。</p>
+            <div id="fishPhotos"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>④ 入力内容の確認</h2>
+      <div id="summary" class="muted">まだ魚種が登録されていません。</div>
+    </div>
+  </section>
+
+  <section id="tab-saved" class="hidden">
+    <div class="card"><h2>保存済みの地点調査</h2><div class="muted">調査を選択すると入力画面に読み込みます。不要な調査票は「削除」できます。削除すると記録は元に戻せません。</div><div id="savedList" class="list" style="margin-top:10px"></div></div>
+  </section>
+
+  <section id="tab-masters" class="hidden">
+    <div class="card">
+      <h2>地点マスター</h2>
+      <div class="row"><input id="newLocationName" placeholder="地点名を追加"><button id="addLocation" class="fit">追加</button></div>
+      <label>地点名CSVを取り込む</label><input id="locationCsv" type="file" accept=".csv,text/csv">
+      <div id="locationMasterList" class="list" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>生物マスター：魚類</h2>
+      <div class="row"><input id="newFishName" placeholder="魚種名を追加"><button id="addFishMaster" class="fit">追加</button></div>
+      <label>CSV取り込み</label><input id="fishCsv" type="file" accept=".csv,text/csv">
+      <div class="row" style="margin-top:8px"><button id="importAppend" class="secondary">既存に追加</button><button id="importReplace" class="danger">リストを置換</button></div>
+      <div class="tiny" style="margin-top:6px">CSVは1列目を生物名として読み込みます。1行目が見出しの場合は「生物名」「魚種名」「種名」などを自動判定して除外します。</div>
+      <div id="fishMasterList" class="list" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section id="tab-backup" class="hidden">
+    <div class="card">
+      <h2>Excelで開けるCSV出力</h2>
+      <p class="muted">端末に保存されている全調査票をまとめて一括出力します。各行に調査地点・調査日・開始時刻などを含め、調査票を区別できます。CSVはUTF-8（BOM付き）で、Excelでも日本語を読みやすい形式です。</p>
+      <div class="actions"><button id="exportSummary">魚種別集計CSV</button><button id="exportLengths" class="secondary">体長個票CSV</button><button id="exportEnvironmentPoints" class="secondary">環境ポイントCSV</button></div>
+      <div class="notice" style="margin-top:8px">iPad・iPhone・Androidでは、出力後に共有メニューが開きます。「ファイルに保存」などを選んで保存先を指定してください。PCでは通常のファイルダウンロードになります。共有メニューに対応していない環境では通常ダウンロードに切り替わります。</div>
+      <div class="tiny" style="margin-top:8px">※正式なExcel帳票（.xlsx）のレイアウトは、実際の調査票を確認してから作成します。</div>
+    </div>
+    <div class="card">
+      <h2>写真を一括ZIP出力</h2>
+      <p class="muted">全調査票の生物写真・環境写真を1つのZIPにまとめます。写真一覧CSVには地点名・調査日・魚種名・採取環境・GPS情報・写真メモを記録します。</p>
+      <button id="exportPhotoZip" style="width:100%">生物写真・環境写真をZIPで一括出力</button>
+      <div class="notice" style="margin-top:8px">スマホ・タブレットでは共有メニューから「ファイルに保存」などを選択してください。写真枚数や容量が多い場合、ZIP作成に時間がかかったり、端末の空きメモリが必要になったりします。写真はアプリ内に保存された圧縮画像です。</div>
+    </div>
+    <div class="card">
+      <h2>バックアップ・復元</h2>
+      <p class="muted">調査データとマスターをJSONファイルに保存できます。端末変更・ブラウザデータ消去に備え、定期的にバックアップしてください。</p>
+      <div class="actions"><button id="backupNow">バックアップを保存</button><button id="restoreBtn" class="secondary">バックアップから復元</button></div>
+      <input id="restoreFile" class="hidden" type="file" accept=".json,application/json">
+      <div class="notice" style="margin-top:10px">この試作版は端末内のブラウザ保存領域を使用します。ブラウザのデータ消去や端末故障に備え、バックアップを別の場所にも保管してください。</div>
+    </div>
+  </section>
+</main>
+<footer>魚類調査アプリ 試作版 v20</footer>
+<script src="app.js"></script>
+</body></html>
