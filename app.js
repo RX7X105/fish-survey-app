@@ -160,7 +160,7 @@ function updateFishStats(){const f=current()?.fish.find(x=>x.id===selectedFish);
 function renderSummary(){const s=current();if(!s||!s.fish.length){$("summary").textContent="まだ魚種が登録されていません。";return}$("summary").innerHTML=s.fish.map(f=>{const n=f.lengths.filter(v=>v!==""&&v!==null).length,ex=Number(f.extra)||0;return `<div class="row" style="padding:7px 0;border-bottom:1px solid #e4ebe7"><div><b>${esc(f.name)}</b><div class="tiny">体長記録 ${n}個・追加 ${ex}個</div></div><b class="fit">${n+ex}個体</b></div>`}).join("")}
 function surveyBaseLabel(s){return `${s.location||"地点未設定"}　${s.date||"日付未設定"}`}
 function surveyGroup(s){return db.surveys.filter(x=>surveyBaseLabel(x)===surveyBaseLabel(s))}
-function surveyNumber(s){const same=surveyGroup(s);return same.length>1?same.findIndex(x=>x.id===s.id)+1:null}
+function surveyNumber(s){const same=surveyGroup(s);return same.length>1?same.length-same.findIndex(x=>x.id===s.id):null}
 function surveyDisplayLabel(s){const base=surveyBaseLabel(s),number=surveyNumber(s);return number?`${base}（${number}）`:base}
 function renderSaved(){
   const sorted=[...db.surveys].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(a.location||"").localeCompare(String(b.location||""),"ja")||db.surveys.indexOf(a)-db.surveys.indexOf(b));
