@@ -136,14 +136,20 @@ function addSearchFishToMaster(){
   renderMasters();
   chooseFish(savedName);
 }
-function chooseFish(name){const s=ensureSurvey();let f=s.fish.find(x=>x.name===name);if(!f){f={id:uid(),name,unit:"cm",lengths:Array(10).fill(""),extra:0};s.fish.push(f)}selectedFish=f.id;$("fishSearch").value="";renderFishCandidates();renderFish();renderSummary();persist("魚種を選択・保存しました")}
+function chooseFish(name){const s=ensureSurvey();let f=s.fish.find(x=>x.name===name);if(!f){f={id:uid(),name,unit:"cm",lengths:Array(10).fill(""),extra:0};s.fish.push(f)}selectedFish=f.id;$("fishSearch").value="";renderFishCandidates();renderFish();focusFirstEmptyLength();renderSummary();persist("魚種を選択・保存しました")}
 function trimEmptyLengthSlots(f){
   if(!Array.isArray(f.lengths))f.lengths=[];
-  // 空欄を除き、実際に入力された体長だけを順番どおり残す
-  f.lengths=f.lengths.filter(v=>v!==""&&v!==null&&v!==undefined);
+  // 末尾の未入力欄だけを削除し、途中の空欄と個体番号は維持する
+  while(f.lengths.length&& (f.lengths[f.lengths.length-1]===""||f.lengths[f.lengths.length-1]===null||f.lengths[f.lengths.length-1]===undefined))f.lengths.pop();
 }
 function trimSurveyLengthSlots(s){(s?.fish||[]).forEach(trimEmptyLengthSlots)}
-function renderFish(){const s=ensureSurvey();$("fishList").innerHTML=s.fish.map(f=>{const n=f.lengths.filter(v=>v!==""&&v!==null).length;const total=n+(Number(f.extra)||0);return `<button class="fishitem ${selectedFish===f.id?"active":""}" data-fish="${f.id}"><span class="name">${esc(f.name)}</span><span class="meta">${total}個体</span></button>`}).join("")||'<div class="muted">魚種を検索して追加してください。</div>';document.querySelectorAll("[data-fish]").forEach(b=>b.onclick=()=>{selectedFish=b.dataset.fish;renderFish();renderEditor();});renderEditor()}
+function renderFish(){const s=ensureSurvey();$("fishList").innerHTML=s.fish.map(f=>{const n=f.lengths.filter(v=>v!==""&&v!==null).length;const total=n+(Number(f.extra)||0);return `<button class="fishitem ${selectedFish===f.id?"active":""}" data-fish="${f.id}"><span class="name">${esc(f.name)}</span><span class="meta">${total}個体</span></button>`}).join("")||'<div class="muted">魚種を検索して追加してください。</div>';document.querySelectorAll("[data-fish]").forEach(b=>b.onclick=()=>{selectedFish=b.dataset.fish;renderFish();focusFirstEmptyLength();});renderEditor()}
+function focusFirstEmptyLength(){
+  const f=current()?.fish.find(x=>x.id===selectedFish);if(!f)return;
+  const inputs=[...document.querySelectorAll("[data-length]")];
+  const target=inputs.find(inp=>!String(f.lengths[Number(inp.dataset.length)]??"").trim());
+  if(target)target.focus();
+}
 function renderEditor(){const s=ensureSurvey(),f=s.fish.find(x=>x.id===selectedFish);$("fishEditor").classList.toggle("hidden",!f);$("fishEditorEmpty").classList.toggle("hidden",!!f);if(!f)return;$("selectedFishName").textContent=f.name;$("unit").value=f.unit||"cm";$("extraCount").value=f.extra??0;$("lengthGrid").innerHTML=f.lengths.map((v,i)=>`<div class="lengthcell"><span>${i+1}</span><input data-length="${i}" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]?" autocomplete="off" enterkeyhint="done" placeholder="体長" value="${attr(v??"")}"></div>`).join("");document.querySelectorAll("[data-length]").forEach(inp=>inp.onchange=()=>{let val=inp.value.trim();if(val!==""&&!/^\d+(\.\d)?$/.test(val)){alert("体長は数値・小数点以下1桁まで入力してください。");inp.value=f.lengths[Number(inp.dataset.length)]||"";return;}f.lengths[Number(inp.dataset.length)]=val;updateFishStats();renderSummary();persist()});updateFishStats();renderFishPhotos()}
 function fishPhotoFilename(f,index){const s=current();return `${safeFilePart(s?.location||"地点未設定")}_${safeFilePart(f?.name||"生物")}_${String(index+1).padStart(2,"0")}.jpg`}
 function renderFishPhotos(){
@@ -452,7 +458,7 @@ $("setStartNow").onclick=()=>{$("startTime").value=localTimeValue();saveFields()
 $("setEndNow").onclick=()=>{$("endTime").value=localTimeValue();saveFields();};
 $("locationInput").addEventListener("change",switchLocation);
 $("newSurvey").onclick=()=>{saveFields();trimSurveyLengthSlots(current());newSurvey()};
-$("saveSurvey").onclick=()=>{saveFields();trimSurveyLengthSlots(current());persist("調査を保存しました（未入力の体長欄を整理しました）");renderFish();renderSummary();alert("この調査を保存しました。未入力の体長欄は整理しました。")};
+$("organizeLengths").onclick=()=>{const s=current();if(!s)return;trimSurveyLengthSlots(s);renderFish();renderSummary();persist("体長欄を整理しました");};
 $("fishSearch").oninput=renderFishCandidates;
 $("unit").onchange=()=>{const f=current()?.fish.find(x=>x.id===selectedFish);if(!f)return;if(f.lengths.some(v=>v!==""&&v!==null)&&!confirm("入力済みの体長数値は換算せず、単位だけ変更します。よろしいですか？")){$("unit").value=f.unit;return}f.unit=$("unit").value;persist("単位を保存しました")};
 $("extraCount").onchange=()=>{const f=current()?.fish.find(x=>x.id===selectedFish);if(!f)return;let v=Number($("extraCount").value);if(!Number.isInteger(v)||v<0){alert("0以上の整数を入力してください");$("extraCount").value=f.extra||0;return}f.extra=v;updateFishStats();renderFish();renderSummary();persist()};
