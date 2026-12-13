@@ -214,7 +214,7 @@ function renderEnvironmentPoints(){
     const photos=Array.isArray(p.photos)?p.photos:[];
     const photoHtml=photos.map((photo,j)=>`<div class="env-photo"><img src="${photo.data}" alt="${esc(p.name)}の写真 ${j+1}" loading="lazy"><div class="actions"><button type="button" class="secondary small" data-download-photo="${attr(p.id)}" data-photo-index="${j}">写真を保存</button><button type="button" class="danger small" data-delete-photo="${attr(p.id)}" data-photo-index="${j}">写真を削除</button></div><div class="tiny">${esc(environmentPhotoFilename(p,j))}</div></div>`).join("");
     return `<div class="env-point"><div class="row" style="align-items:end"><div style="flex:1;min-width:0"><label>環境名（変更できます）</label><input type="text" data-env-name="${attr(p.id)}" value="${attr(p.name||"")}" placeholder="環境名"></div><button class="danger small fit" data-delete-env="${attr(p.id)}">削除</button></div><div class="coords">${detail}</div><div class="env-photos">${photoHtml}</div><label class="photo-add-label">環境写真を撮影・追加</label><input class="photo-input" type="file" accept="image/*" capture="environment" data-add-photo="${attr(p.id)}"><div class="tiny">複数枚追加できます。写真はアプリ内に保存され、保存時のファイル名は「地点名_環境名_番号.jpg」です。</div></div>`;
-  }).join("")||'<div class="muted">環境ポイントはまだ登録されていません。</div>';
+  }).join("")||'<div class="muted">環境記録はまだ登録されていません。</div>';
   document.querySelectorAll("[data-env-name]").forEach(inp=>inp.onchange=()=>{
     const point=points.find(p=>p.id===inp.dataset.envName);if(!point)return;
     const nextName=inp.value.trim();
@@ -228,8 +228,8 @@ function renderEnvironmentPoints(){
   });
   document.querySelectorAll("[data-delete-env]").forEach(b=>b.onclick=()=>{
     const target=points.find(p=>p.id===b.dataset.deleteEnv);if(!target)return;
-    if(!confirm(`「${target.name||"環境名未設定"}」の環境ポイントと登録写真を削除しますか？`))return;
-    s.environmentPoints=points.filter(p=>p.id!==b.dataset.deleteEnv);persist("環境ポイントを削除しました");renderEnvironmentPoints();renderSaved();
+    if(!confirm(`「${target.name||"環境名未設定"}」の環境記録と登録写真を削除しますか？`))return;
+    s.environmentPoints=points.filter(p=>p.id!==b.dataset.deleteEnv);persist("環境記録を削除しました");renderEnvironmentPoints();renderSaved();
   });
   document.querySelectorAll("[data-add-photo]").forEach(inp=>inp.onchange=async()=>{
     const file=inp.files?.[0];if(!file)return;
@@ -283,7 +283,7 @@ function captureEnvironmentPoint(){
     const s=ensureSurvey();const coords=position.coords;
     ensureEnvironmentPoints(s).push({id:uid(),name,latitude:coords.latitude,longitude:coords.longitude,accuracy:coords.accuracy,capturedAt:new Date(position.timestamp||Date.now()).toISOString()});
     $("environmentName").value="";$("environmentPointForm").classList.add("hidden");button.disabled=false;button.textContent="GPSを取得して登録";
-    $("gpsStatus").textContent="GPSポイントを登録しました。";persist("GPS環境ポイントを登録しました");renderEnvironmentPoints();renderSaved();
+    $("gpsStatus").textContent="GPS環境記録を登録しました。";persist("GPS環境記録を登録しました");renderEnvironmentPoints();renderSaved();
   },error=>{
     let message="位置情報を取得できませんでした。";
     if(error.code===1)message="位置情報の利用が許可されていません。ブラウザ・端末の設定で位置情報を許可してください。";
@@ -293,10 +293,10 @@ function captureEnvironmentPoint(){
   },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
 }
 async function exportEnvironmentPoints(){
-  const rows=[["調査票名","調査地点","調査日","開始時刻","終了時刻","環境名","ポイント番号","緯度","経度","測位精度(m)","取得日時","写真枚数"]];
+  const rows=[["調査票名","調査地点","調査日","開始時刻","終了時刻","環境名","記録番号","緯度","経度","測位精度(m)","取得日時","写真枚数"]];
   db.surveys.forEach(s=>ensureEnvironmentPoints(s).forEach((p,i)=>rows.push([surveyDisplayLabel(s),s.location,s.date,s.startTime,s.endTime,p.name,i+1,p.latitude,p.longitude,p.accuracy,p.capturedAt,(p.photos||[]).length])));
-  if(rows.length===1){alert("保存済みの環境ポイントがありません。");return;}
-  await download("環境ポイント_全調査データ.csv",rows.map(r=>r.map(csvCell).join(",")).join("\r\n"));
+  if(rows.length===1){alert("保存済みの環境記録がありません。");return;}
+  await download("環境記録_全調査データ.csv",rows.map(r=>r.map(csvCell).join(",")).join("\r\n"));
 }
 function renderMasters(){renderLocationOptions();$("locationMasterList").innerHTML=db.locations.map((n,i)=>`<div class="row"><input data-loc="${i}" value="${attr(n)}"><button class="danger small fit" data-delloc="${i}">削除</button></div>`).join("")||'<div class="muted">地点マスターはまだありません。</div>';document.querySelectorAll("[data-loc]").forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.loc,v=inp.value.trim();if(v){db.locations[i]=v;db.locations=[...new Set(db.locations)];persist();renderMasters()}});document.querySelectorAll("[data-delloc]").forEach(b=>b.onclick=()=>{if(confirm("地点マスターから削除しますか？保存済み調査の地点名は変更されません。")){db.locations.splice(+b.dataset.delloc,1);persist();renderMasters()}});$("fishMasterList").innerHTML=db.fishMaster.map((n,i)=>`<div class="row"><input data-mf="${i}" value="${attr(n)}"><button class="danger small fit" data-delf="${i}">削除</button></div>`).join("")||'<div class="muted">魚種マスターはまだありません。CSVを取り込むか追加してください。</div>';document.querySelectorAll("[data-mf]").forEach(inp=>inp.onchange=()=>{let i=+inp.dataset.mf,v=inp.value.trim();if(v){db.fishMaster[i]=v;db.fishMaster=[...new Set(db.fishMaster)];persist();renderMasters();renderFishCandidates()}});document.querySelectorAll("[data-delf]").forEach(b=>b.onclick=()=>{const name=db.fishMaster[+b.dataset.delf];if(confirm(name+"をマスターから削除しますか？既存調査の記録は残ります。")){db.fishMaster.splice(+b.dataset.delf,1);persist();renderMasters();renderFishCandidates()}})}
 function showTab(tab){document.querySelectorAll("main>section").forEach(x=>x.classList.add("hidden"));$("tab-"+tab).classList.remove("hidden");document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("secondary",b.dataset.tab!==tab)});if(tab==="saved")renderSaved();if(tab==="masters")renderMasters()}
@@ -376,7 +376,7 @@ async function exportPhotoZip(){
   const button=$("exportPhotoZip");if(button)button.disabled=true;
   try{
     const files=[],photoRows=[["調査票名","調査地点","調査日","写真種別","生物名","環境名","緯度","経度","測位精度(m)","GPS取得日時","写真メモ","写真ファイル","写真登録日時"]];
-    const envRows=[["調査票名","調査地点","調査日","環境名","ポイント番号","緯度","経度","測位精度(m)","GPS取得日時","環境写真枚数"]];
+    const envRows=[["調査票名","調査地点","調査日","環境名","記録番号","緯度","経度","測位精度(m)","GPS取得日時","環境写真枚数"]];
     let totalPhotos=0;
     for(const survey of db.surveys){
       const points=ensureEnvironmentPoints(survey);
@@ -404,8 +404,8 @@ async function exportPhotoZip(){
     if(!totalPhotos){alert("一括出力できる生物写真・環境写真がまだありません。");return;}
     const csv=(rows)=>new TextEncoder().encode("\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"));
     files.push({name:"写真一覧.csv",bytes:csv(photoRows)});
-    files.push({name:"環境ポイント一覧.csv",bytes:csv(envRows)});
-    const readme=`魚類調査アプリ 写真一括出力\r\n\r\n生物写真フォルダ：魚種ごとの写真です。写真一覧.csvの「写真ファイル」で対応する記録を確認できます。\r\n環境写真フォルダ：環境ポイントに登録した写真です。\r\n写真一覧.csv：写真ごとの調査地点・調査日・生物名・採取環境・GPS・メモを記録しています。\r\n環境ポイント一覧.csv：全調査の環境ポイントとGPS情報を記録しています。\r\n\r\n写真はアプリ内で保存された圧縮画像です。元のカメラロール画像を変更するものではありません。\r\n`;
+    files.push({name:"環境記録一覧.csv",bytes:csv(envRows)});
+    const readme=`魚類調査アプリ 写真一括出力\r\n\r\n生物写真フォルダ：魚種ごとの写真です。写真一覧.csvの「写真ファイル」で対応する記録を確認できます。\r\n環境写真フォルダ：環境記録に登録した写真です。\r\n写真一覧.csv：写真ごとの調査地点・調査日・生物名・採取環境・GPS・メモを記録しています。\r\n環境記録一覧.csv：全調査の環境記録とGPS情報を記録しています。\r\n\r\n写真はアプリ内で保存された圧縮画像です。元のカメラロール画像を変更するものではありません。\r\n`;
     files.push({name:"README.txt",bytes:new TextEncoder().encode(readme)});
     const blob=makeStoredZip(files);
     const date=localDateValue();
