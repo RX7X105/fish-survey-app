@@ -505,9 +505,13 @@ $("restoreBtn").onclick=()=>$("restoreFile").click();$("restoreFile").onchange=e
 // キーボード操作で入力を終えたとき、次の未入力欄へ移動する。
 // Enterを送らないiOS/iPadOS等では、キーボード操作によるフォーカス離脱も検知する。
 // 画面をタップして別欄を選んだ場合は自動移動させない。
-let lastFieldPointerAt=0;
-document.addEventListener("pointerdown",()=>{lastFieldPointerAt=Date.now();},true);
-document.addEventListener("touchstart",()=>{lastFieldPointerAt=Date.now();},{capture:true,passive:true});
+let lastFieldPointerAt=0,lastFieldPointerTarget=null;
+function rememberFieldPointer(event){lastFieldPointerAt=Date.now();lastFieldPointerTarget=event.target;}
+document.addEventListener("pointerdown",rememberFieldPointer,true);
+document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
+document.addEventListener("focusin",event=>{
+  if(lastFieldPointerTarget===event.target||lastFieldPointerTarget?.contains?.(event.target))lastFieldPointerAt=0;
+},true);
 function nextBlankFieldAfter(el){
   const fields=[...document.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),select')].filter(x=>!x.disabled&&!x.readOnly&&x.getClientRects().length>0);
   const index=fields.indexOf(el);
