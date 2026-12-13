@@ -502,20 +502,45 @@ $("captureEnvironmentPoint").onclick=captureEnvironmentPoint;
 $("saveEnvironmentNameOnly").onclick=saveEnvironmentNameOnly;
 $("exportSummary").onclick=exportSummary;$("exportLengths").onclick=exportLengths;$("exportEnvironmentPoints").onclick=exportEnvironmentPoints;$("exportPhotoZip").onclick=exportPhotoZip;$("backupNow").onclick=backup;
 $("restoreBtn").onclick=()=>$("restoreFile").click();$("restoreFile").onchange=e=>{if(e.target.files[0])restore(e.target.files[0])};
-// モバイルキーボードのEnter/「次へ」で、次の表示中の入力欄へ移動する。
-// 複数行メモ・検索欄・体長欄は個別の動作を優先する。
+// キーボード操作で入力を終えたとき、次の未入力欄へ移動する。
+// Enterを送らないiOS/iPadOS等では、キーボード操作によるフォーカス離脱も検知する。
+// 画面をタップして別欄を選んだ場合は自動移動させない。
+let lastFieldPointerAt=0;
+document.addEventListener("pointerdown",()=>{lastFieldPointerAt=Date.now();},true);
+document.addEventListener("touchstart",()=>{lastFieldPointerAt=Date.now();},{capture:true,passive:true});
+function nextBlankFieldAfter(el){
+  const fields=[...document.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),select')].filter(x=>!x.disabled&&!x.readOnly&&x.getClientRects().length>0);
+  const index=fields.indexOf(el);
+  return index<0?null:fields.slice(index+1).find(x=>x instanceof HTMLSelectElement?!x.value:!String(x.value??"").trim())||null;
+}
+function nextBlankLengthAfter(el,f){
+  const inputs=[...document.querySelectorAll("[data-length]")],index=inputs.indexOf(el);
+  return index<0?null:inputs.slice(index+1).find(x=>!String(f.lengths[Number(x.dataset.length)]??"").trim())||null;
+}
 document.addEventListener("keydown",event=>{
   const el=event.target;
   if(event.key!=="Enter"||!(el instanceof HTMLInputElement))return;
   if(el.matches('[data-length],#fishSearch,[type="file"],[type="button"],[type="submit"],[type="checkbox"],[type="radio"]'))return;
   if(el.disabled||el.readOnly||el.type==="hidden")return;
-  const fields=[...document.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),select')].filter(x=>!x.disabled&&x.getClientRects().length>0);
-  const index=fields.indexOf(el);
-  const next=index>=0?fields.slice(index+1).find(x=>{
-    if(x instanceof HTMLSelectElement)return !x.value;
-    return !String(x.value??"").trim();
-  }):null;
+  const next=nextBlankFieldAfter(el);
   if(next){event.preventDefault();next.focus();}
 });
+// iOS/iPadOSの「完了」など、Enterイベントを発生させずにキーボードを閉じる操作への対応。
+document.addEventListener("focusout",event=>{
+  const el=event.target;
+  if(!(el instanceof HTMLInputElement)||el.matches('#fishSearch,[type="file"],[type="button"],[type="submit"],[type="checkbox"],[type="radio"]'))return;
+  if(el.disabled||el.readOnly||el.type==="hidden")return;
+  const isLength=el.matches("[data-length]");
+  const f=isLength?current()?.fish.find(x=>x.id===selectedFish):null;
+  if(isLength&&f&&!saveLengthInput(el,f))return;
+  window.setTimeout(()=>{
+    // タップで別欄へ移動した場合や、ブラウザが既に次欄へ移動した場合は何もしない。
+    if(Date.now()-lastFieldPointerAt<700)return;
+    const active=document.activeElement;
+    if(active&&active!==document.body&&active!==document.documentElement)return;
+    const next=isLength&&f?nextBlankLengthAfter(el,f):nextBlankFieldAfter(el);
+    if(next)next.focus();
+  },80);
+},true);
 (async()=>{await load();if(!db.currentId||!db.surveys.some(s=>s.id===db.currentId))newSurvey();else renderAll();})();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
