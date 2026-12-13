@@ -48,7 +48,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
 <div id="jumpMenu" class="jump-menu hidden">
   <div class="jump-menu-title">入力項目へ移動</div>
   <button type="button" data-jump="surveyInfo">① 調査・地点情報</button>
-  <button type="button" data-jump="environmentSection">② 環境ポイント</button>
+  <button type="button" data-jump="environmentSection">② 環境記録</button>
   <button type="button" data-jump="fishSection">③ 魚類記録</button>
   <button type="button" data-jump="summarySection">④ 入力内容の確認</button>
 </div>
@@ -91,10 +91,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
       </div>
       <div class="tiny" id="saveStatus" style="margin-top:8px">入力内容は端末内に自動保存されます。</div>
     </div></details>
-    <details class="card section-fold" id="environmentSection"><summary>② 環境ポイント（GPS）</summary><div class="fold-content">
+    <details class="card section-fold" id="environmentSection"><summary>② 環境記録（GPS）</summary><div class="fold-content">
 <p class="muted">環境名だけでも保存できます。GPSが取得できた場合は座標・測位精度も一緒に記録します。</p>
       <div id="environmentPoints" class="list" style="max-height:none"></div>
-      <button id="addEnvironmentPoint" class="secondary" style="width:100%;margin-top:10px">＋ 環境ポイントを追加</button>
+      <button id="addEnvironmentPoint" class="secondary" style="width:100%;margin-top:10px">＋ 環境記録を追加</button>
       <div id="environmentPointForm" class="hidden" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
         <label>環境名</label>
         <input id="environmentName" placeholder="例：瀬、淵、ワンド、河岸">
@@ -104,7 +104,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
           <button id="cancelEnvironmentPoint" class="secondary">キャンセル</button>
         </div>
         <div id="gpsStatus" class="tiny" style="margin-top:8px">GPSが使えない場合は「環境名だけで保存」を押してください。</div>
-        <p class="tiny">登録後、各環境ポイントに写真を追加できます。写真は地点名・環境名を使ったファイル名で保存できます。</p>
+        <p class="tiny">登録後、各環境記録に写真を追加できます。写真は地点名・環境名を使ったファイル名で保存できます。</p>
       </div>
     </div></details>
     <details class="card section-fold" id="fishSection"><summary>③ 魚類記録</summary><div class="fold-content">
@@ -177,7 +177,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     <div class="card">
       <h2>Excelで開けるCSV出力</h2>
       <p class="muted">端末に保存されている全調査票をまとめて一括出力します。各行に調査地点・調査日・開始時刻などを含め、調査票を区別できます。CSVはUTF-8（BOM付き）で、Excelでも日本語を読みやすい形式です。</p>
-      <div class="actions"><button id="exportSummary">魚種別集計CSV</button><button id="exportLengths" class="secondary">体長個票CSV</button><button id="exportEnvironmentPoints" class="secondary">環境ポイントCSV</button></div>
+      <div class="actions"><button id="exportSummary">魚種別集計CSV</button><button id="exportLengths" class="secondary">体長個票CSV</button><button id="exportEnvironmentPoints" class="secondary">環境記録CSV</button></div>
       <div class="notice" style="margin-top:8px">iPad・iPhone・Androidでは、出力後に共有メニューが開きます。「ファイルに保存」などを選んで保存先を指定してください。PCでは通常のファイルダウンロードになります。共有メニューに対応していない環境では通常ダウンロードに切り替わります。</div>
       <div class="tiny" style="margin-top:8px">※正式なExcel帳票（.xlsx）のレイアウトは、実際の調査票を確認してから作成します。</div>
     </div>
