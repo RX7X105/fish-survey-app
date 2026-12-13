@@ -529,6 +529,44 @@ document.addEventListener("keydown",event=>{
   const next=nextBlankFieldAfter(el);
   if(next){event.preventDefault();next.focus();}
 });
+// ソフトウェアキーボードの表示・非表示をVisualViewportで検知する。
+// iOS/iPadOSの「完了」でフォーカスが残る場合も、キーボードが閉じた時点で次欄へ進める。
+(()=>{
+  const viewport=window.visualViewport;
+  if(!viewport)return;
+  let focusedField=null,focusedFish=null,maxHeight=viewport.height,keyboardWasOpen=false;
+  function isEditableField(el){
+    return el instanceof HTMLInputElement &&
+      !el.matches('#fishSearch,[type="file"],[type="button"],[type="submit"],[type="checkbox"],[type="radio"],[type="hidden"]') &&
+      !el.disabled&&!el.readOnly;
+  }
+  document.addEventListener("focusin",event=>{
+    if(!isEditableField(event.target)){focusedField=null;focusedFish=null;keyboardWasOpen=false;maxHeight=viewport.height;return;}
+    focusedField=event.target;
+    focusedFish=focusedField.matches("[data-length]")?current()?.fish.find(x=>x.id===selectedFish):null;
+    maxHeight=Math.max(viewport.height,window.innerHeight||0);
+    keyboardWasOpen=false;
+  },true);
+  viewport.addEventListener("resize",()=>{
+    if(!focusedField||!focusedField.isConnected)return;
+    const active=document.activeElement;
+    if(active!==focusedField){
+      if(active&&active!==document.body&&active!==document.documentElement)return;
+      if(Date.now()-lastFieldPointerAt<700)return;
+    }
+    const h=viewport.height;
+    if(h>maxHeight)maxHeight=h;
+    if(maxHeight-h>110){keyboardWasOpen=true;return;}
+    if(keyboardWasOpen&&h>=maxHeight-80){
+      keyboardWasOpen=false;
+      const el=focusedField,f=focusedFish;
+      if(el.matches("[data-length]")&&f&&!saveLengthInput(el,f))return;
+      const next=el.matches("[data-length]")&&f?nextBlankLengthAfter(el,f):nextBlankFieldAfter(el);
+      focusedField=null;focusedFish=null;
+      if(next)requestAnimationFrame(()=>next.focus({preventScroll:false}));
+    }
+  });
+})();
 // iOS/iPadOSの「完了」など、Enterイベントを発生させずにキーボードを閉じる操作への対応。
 document.addEventListener("focusout",event=>{
   const el=event.target;
