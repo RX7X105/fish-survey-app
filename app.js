@@ -169,8 +169,9 @@ function renderEditor(){
     inp.onchange=()=>saveLengthInput(inp,f);
     inp.onkeydown=event=>{
       if(event.key!=="Enter")return;
-      const inputs=[...document.querySelectorAll("[data-length]")],pos=inputs.indexOf(inp),next=inputs[pos+1];
+      const inputs=[...document.querySelectorAll("[data-length]")],pos=inputs.indexOf(inp);
       if(!saveLengthInput(inp,f)){event.preventDefault();return;}
+      const next=inputs.slice(pos+1).find(field=>!String(f.lengths[Number(field.dataset.length)]??"").trim());
       if(next){event.preventDefault();next.focus();}
     };
   });
@@ -509,7 +510,11 @@ document.addEventListener("keydown",event=>{
   if(el.matches('[data-length],#fishSearch,[type="file"],[type="button"],[type="submit"],[type="checkbox"],[type="radio"]'))return;
   if(el.disabled||el.readOnly||el.type==="hidden")return;
   const fields=[...document.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),select')].filter(x=>!x.disabled&&x.getClientRects().length>0);
-  const index=fields.indexOf(el),next=index>=0?fields[index+1]:null;
+  const index=fields.indexOf(el);
+  const next=index>=0?fields.slice(index+1).find(x=>{
+    if(x instanceof HTMLSelectElement)return !x.value;
+    return !String(x.value??"").trim();
+  }):null;
   if(next){event.preventDefault();next.focus();}
 });
 (async()=>{await load();if(!db.currentId||!db.surveys.some(s=>s.id===db.currentId))newSurvey();else renderAll();})();
