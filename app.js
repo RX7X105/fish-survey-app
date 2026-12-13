@@ -164,7 +164,7 @@ function renderEditor(){
   $("fishEditor").classList.toggle("hidden",!f);$("fishEditorEmpty").classList.toggle("hidden",!!f);
   if(!f)return;
   $("selectedFishName").textContent=f.name;$("unit").value=f.unit||"cm";$("extraCount").value=f.extra??0;
-  $("lengthGrid").innerHTML=f.lengths.map((v,i)=>`<div class="lengthcell"><span>${i+1}</span><input data-length="${i}" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]?" autocomplete="off" enterkeyhint="next" placeholder="体長" value="${attr(v??"")}"></div>`).join("");
+  $("lengthGrid").innerHTML=f.lengths.map((v,i)=>`<div class="lengthcell"><span>${i+1}</span><input data-length="${i}" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]?" autocomplete="off" enterkeyhint="${i===f.lengths.length-1?"done":"next"}" placeholder="体長" value="${attr(v??"")}"></div>`).join("");
   document.querySelectorAll("[data-length]").forEach(inp=>{
     inp.onchange=()=>saveLengthInput(inp,f);
     inp.onkeydown=event=>{
