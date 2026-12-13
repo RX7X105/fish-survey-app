@@ -139,8 +139,8 @@ function addSearchFishToMaster(){
 function chooseFish(name){const s=ensureSurvey();let f=s.fish.find(x=>x.name===name);if(!f){f={id:uid(),name,unit:"cm",lengths:Array(10).fill(""),extra:0};s.fish.push(f)}selectedFish=f.id;$("fishSearch").value="";renderFishCandidates();renderFish();focusFirstEmptyLength();renderSummary();persist("魚種を選択・保存しました")}
 function trimEmptyLengthSlots(f){
   if(!Array.isArray(f.lengths))f.lengths=[];
-  // 末尾の未入力欄だけを削除し、途中の空欄と個体番号は維持する
-  while(f.lengths.length&& (f.lengths[f.lengths.length-1]===""||f.lengths[f.lengths.length-1]===null||f.lengths[f.lengths.length-1]===undefined))f.lengths.pop();
+  // 未入力欄をすべて取り除き、入力済み体長を前に詰める
+  f.lengths=f.lengths.filter(v=>v!==""&&v!==null&&v!==undefined);
 }
 function trimSurveyLengthSlots(s){(s?.fish||[]).forEach(trimEmptyLengthSlots)}
 function renderFish(){const s=ensureSurvey();$("fishList").innerHTML=s.fish.map(f=>{const n=f.lengths.filter(v=>v!==""&&v!==null).length;const total=n+(Number(f.extra)||0);return `<button class="fishitem ${selectedFish===f.id?"active":""}" data-fish="${f.id}"><span class="name">${esc(f.name)}</span><span class="meta">${total}個体</span></button>`}).join("")||'<div class="muted">魚種を検索して追加してください。</div>';document.querySelectorAll("[data-fish]").forEach(b=>b.onclick=()=>{selectedFish=b.dataset.fish;renderFish();focusFirstEmptyLength();});renderEditor()}
@@ -429,7 +429,7 @@ async function exportSummary(){
 async function exportLengths(){
   if(!db.surveys.length){alert("保存済み調査がありません");return}
   const rows=[["調査票名","調査地点","調査日","開始時刻","終了時刻","天候","気温(℃)","水温(℃)","備考","魚種名","個体番号","体長","単位"]];
-  db.surveys.forEach(s=>(s.fish||[]).forEach(f=>(f.lengths||[]).forEach((v,i)=>{if(v!==""&&v!==null&&v!==undefined)rows.push([surveyDisplayLabel(s),s.location,s.date,s.startTime,s.endTime,s.weather,s.airTemp,s.waterTemp,s.notes,f.name,i+1,v,f.unit])})));
+  db.surveys.forEach(s=>(s.fish||[]).forEach(f=>{let individualNo=0;(f.lengths||[]).forEach(v=>{if(v!==""&&v!==null&&v!==undefined){individualNo++;rows.push([surveyDisplayLabel(s),s.location,s.date,s.startTime,s.endTime,s.weather,s.airTemp,s.waterTemp,s.notes,f.name,individualNo,v,f.unit])}})}));
   await download("体長個票_全調査データ.csv",rows.map(r=>r.map(csvCell).join(",")).join("\r\n"))
 }
 function parseCsv(text){const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());return lines.map(line=>{let out=[],cur="",q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&q&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')q=!q;else if(c===","&&!q){out.push(cur);cur=""}else cur+=c}out.push(cur);return out})}
