@@ -43,7 +43,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
 </style>
 </head>
 <body>
-<header><h1>魚類調査アプリ</h1><div class="sub">試作版 v27 ・ 古い調査から番号付け（HTTPSで初回アクセス後）</div></header>
+<header><h1>魚類調査アプリ</h1><div class="sub">試作版 v28 ・ 古い調査から番号付け（HTTPSで初回アクセス後）</div></header>
 <button type="button" id="jumpMenuToggle" class="jump-menu-toggle" aria-label="入力項目へ移動" aria-expanded="false">☰</button>
 <div id="jumpMenu" class="jump-menu hidden">
   <div class="jump-menu-title">入力項目へ移動</div>
@@ -146,7 +146,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     </div>
       <div style="margin-top:14px">
         <button id="organizeLengths" class="secondary" style="width:100%">整理</button>
-        <div class="tiny" style="margin-top:6px">未入力欄を詰めて、体長データを連番に整理します。CSVは整理ボタンを押さなくても同じ個体番号で出力されます。</div>
+        <div class="tiny" style="margin-top:6px">未入力欄を詰めて、体長データを連番に整理します。CSVは整理ボタンを押さなくても同じ個体番号で出力されます。 キーボードの「次へ」で次の入力欄に移動します。</div>
       </div>
     </div></details>
     <details class="card section-fold" id="summarySection"><summary>④ 入力内容の確認</summary><div class="fold-content">
@@ -197,7 +197,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     </div>
   </section>
 </main>
-<footer>魚類調査アプリ 試作版 v27</footer>
+<footer>魚類調査アプリ 試作版 v28</footer>
 <script>
 (()=>{
   const toggle=document.getElementById('jumpMenuToggle');
