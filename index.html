@@ -43,7 +43,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
 </style>
 </head>
 <body>
-<header><h1>魚類調査アプリ</h1><div class="sub">試作版 v25 ・ 古い調査から番号付け（HTTPSで初回アクセス後）</div></header>
+<header><h1>魚類調査アプリ</h1><div class="sub">試作版 v26 ・ 古い調査から番号付け（HTTPSで初回アクセス後）</div></header>
 <button type="button" id="jumpMenuToggle" class="jump-menu-toggle" aria-label="入力項目へ移動" aria-expanded="false">☰</button>
 <div id="jumpMenu" class="jump-menu hidden">
   <div class="jump-menu-title">入力項目へ移動</div>
@@ -86,10 +86,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
         <div><label>水温 ℃</label><input id="waterTemp" inputmode="decimal" placeholder="例：18.5"></div>
       </div>
       <label>備考</label><textarea id="notes" rows="3" placeholder="調査時の状況など"></textarea>
-      <div style="margin-top:12px">
-        <button id="saveSurvey" style="width:100%">この調査を保存</button>
-      </div>
-      <div class="tiny" id="saveStatus" style="margin-top:8px">入力内容は端末内に自動保存されます。</div>
+      <div class="tiny" id="saveStatus" style="margin-top:12px">入力内容は端末内に自動保存されます。</div>
     </div></details>
     <details class="card section-fold" id="environmentSection"><summary>② 環境記録（GPS）</summary><div class="fold-content">
 <p class="muted">環境名だけでも保存できます。GPSが取得できた場合は座標・測位精度も一緒に記録します。</p>
@@ -147,6 +144,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
         </div>
       </div>
     </div>
+      <div style="margin-top:14px">
+        <button id="organizeLengths" class="secondary" style="width:100%">整理</button>
+        <div class="tiny" style="margin-top:6px">未入力の体長欄を整理します。押さなくてもCSVには空欄の体長データは出力されません。</div>
+      </div>
     </div></details>
     <details class="card section-fold" id="summarySection"><summary>④ 入力内容の確認</summary><div class="fold-content">
 <div id="summary" class="muted">まだ魚種が登録されていません。</div>
@@ -196,7 +197,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     </div>
   </section>
 </main>
-<footer>魚類調査アプリ 試作版 v25</footer>
+<footer>魚類調査アプリ 試作版 v26</footer>
 <script>
 (()=>{
   const toggle=document.getElementById('jumpMenuToggle');
