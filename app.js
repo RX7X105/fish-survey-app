@@ -152,24 +152,24 @@ function focusFirstEmptyLength(){
 }
 function saveLengthInput(inp,f){
   const index=Number(inp.dataset.length),val=inp.value.trim();
-  if(val!==\"\"&&!/^\\d+(\\.\\d)?$/.test(val)){
-    alert(\"体長は数値・小数点以下1桁まで入力してください。\");
-    inp.value=f.lengths[index]||\"\";
+  if(val!==""&&!/^\d+(\.\d)?$/.test(val)){
+    alert("体長は数値・小数点以下1桁まで入力してください。");
+    inp.value=f.lengths[index]||"";
     return false;
   }
   f.lengths[index]=val;updateFishStats();renderSummary();persist();return true;
 }
 function renderEditor(){
   const s=ensureSurvey(),f=s.fish.find(x=>x.id===selectedFish);
-  $(\"fishEditor\").classList.toggle(\"hidden\",!f);$(\"fishEditorEmpty\").classList.toggle(\"hidden\",!!f);
+  $("fishEditor").classList.toggle("hidden",!f);$("fishEditorEmpty").classList.toggle("hidden",!!f);
   if(!f)return;
-  $(\"selectedFishName\").textContent=f.name;$(\"unit\").value=f.unit||\"cm\";$(\"extraCount\").value=f.extra??0;
-  $(\"lengthGrid\").innerHTML=f.lengths.map((v,i)=>`<div class=\"lengthcell\"><span>${i+1}</span><input data-length=\"${i}\" type=\"text\" inputmode=\"decimal\" pattern=\"[0-9]*[.]?[0-9]?\" autocomplete=\"off\" enterkeyhint=\"next\" placeholder=\"体長\" value=\"${attr(v??\"\")}\"></div>`).join(\"\");
-  document.querySelectorAll(\"[data-length]\").forEach(inp=>{
+  $("selectedFishName").textContent=f.name;$("unit").value=f.unit||"cm";$("extraCount").value=f.extra??0;
+  $("lengthGrid").innerHTML=f.lengths.map((v,i)=>`<div class="lengthcell"><span>${i+1}</span><input data-length="${i}" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]?" autocomplete="off" enterkeyhint="next" placeholder="体長" value="${attr(v??"")}"></div>`).join("");
+  document.querySelectorAll("[data-length]").forEach(inp=>{
     inp.onchange=()=>saveLengthInput(inp,f);
     inp.onkeydown=event=>{
-      if(event.key!==\"Enter\")return;
-      const inputs=[...document.querySelectorAll(\"[data-length]\")],pos=inputs.indexOf(inp),next=inputs[pos+1];
+      if(event.key!=="Enter")return;
+      const inputs=[...document.querySelectorAll("[data-length]")],pos=inputs.indexOf(inp),next=inputs[pos+1];
       if(!saveLengthInput(inp,f)){event.preventDefault();return;}
       if(next){event.preventDefault();next.focus();}
     };
@@ -503,12 +503,12 @@ $("exportSummary").onclick=exportSummary;$("exportLengths").onclick=exportLength
 $("restoreBtn").onclick=()=>$("restoreFile").click();$("restoreFile").onchange=e=>{if(e.target.files[0])restore(e.target.files[0])};
 // モバイルキーボードのEnter/「次へ」で、次の表示中の入力欄へ移動する。
 // 複数行メモ・検索欄・体長欄は個別の動作を優先する。
-document.addEventListener(\"keydown\",event=>{
+document.addEventListener("keydown",event=>{
   const el=event.target;
-  if(event.key!==\"Enter\"||!(el instanceof HTMLInputElement))return;
-  if(el.matches('[data-length],#fishSearch,[type=\"file\"],[type=\"button\"],[type=\"submit\"],[type=\"checkbox\"],[type=\"radio\"]'))return;
-  if(el.disabled||el.readOnly||el.type===\"hidden\")return;
-  const fields=[...document.querySelectorAll('input:not([type=\"hidden\"]):not([type=\"file\"]):not([type=\"button\"]):not([type=\"submit\"]):not([type=\"checkbox\"]):not([type=\"radio\"]),select')].filter(x=>!x.disabled&&x.getClientRects().length>0);
+  if(event.key!=="Enter"||!(el instanceof HTMLInputElement))return;
+  if(el.matches('[data-length],#fishSearch,[type="file"],[type="button"],[type="submit"],[type="checkbox"],[type="radio"]'))return;
+  if(el.disabled||el.readOnly||el.type==="hidden")return;
+  const fields=[...document.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),select')].filter(x=>!x.disabled&&x.getClientRects().length>0);
   const index=fields.indexOf(el),next=index>=0?fields[index+1]:null;
   if(next){event.preventDefault();next.focus();}
 });
