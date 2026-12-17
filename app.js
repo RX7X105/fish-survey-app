@@ -539,6 +539,16 @@ async function restore(file){
     if(!confirm("現在の端末内データをバックアップ内容で置き換えます。先に現在のデータをバックアップしましたか？"))return;
 
     // 写真DBを1トランザクションで置換し、完了イベントまで待つ。
+    const photoDb=await openPhotoDb();
+    const previousPhotoRecords=await new Promise((resolve,reject)=>{
+      const tx=photoDb.transaction("photos","readonly");
+      const req=tx.objectStore("photos").getAll();
+      req.onsuccess=()=>resolve(req.result||[]);
+      req.onerror=()=>reject(req.error||new Error("現在の写真データを確認できませんでした。"));
+    });
+    const previousDb=db;
+    const previousStorage=localStorage.getItem(KEY);
+
     await photoTransaction("readwrite",store=>{
       store.clear();
       for(const record of photoRecords)store.put(record);
@@ -549,11 +559,26 @@ async function restore(file){
     for(const photo of photos)persistedPhotoData.set(photo.id,photo.data);
     selectedFish=null;
 
-    // 写真の保存完了後に調査データを保存し、保存処理の完了も待つ。
+    // 写真の保存完了後に調査データを保存し、保存結果も照合する。
     await persist("バックアップを復元しました");
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
-    if(!saved||!Array.isArray(saved.surveys)||saved.surveys.length!==db.surveys.length){
-      throw new Error("調査データを端末内に保存できませんでした。空き容量やブラウザの保存設定を確認してください。");
+    const expected=JSON.parse(JSON.stringify(db));
+    for(const survey of expected.surveys||[]){
+      for(const point of survey.environmentPoints||[])for(const photo of point.photos||[])delete photo.data;
+      for(const fish of survey.fish||[])for(const photo of fish.photos||[])delete photo.data;
+    }
+    if(!saved||JSON.stringify(saved)!==JSON.stringify(expected)){
+      // 調査データの保存に失敗した場合は、写真DBとメモリ上のデータを復元前に戻す。
+      await photoTransaction("readwrite",store=>{
+        store.clear();
+        for(const record of previousPhotoRecords)store.put(record);
+      });
+      db=previousDb;
+      persistedPhotoData.clear();
+      eachPhoto(photo=>{if(photo.data)persistedPhotoData.set(photo.id,photo.data)});
+      if(previousStorage===null)localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY,previousStorage);
+      throw new Error("調査データを端末内に保存できなかったため、復元を取り消しました。空き容量やブラウザの保存設定を確認してください。");
     }
     renderAll();
     alert("復元しました。調査データと写真の保存が完了しています。");
