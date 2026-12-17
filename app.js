@@ -476,8 +476,95 @@ async function decodeCsvFile(file){
   }
 }
 async function importFile(file,target,mode){if(!file)return;try{const decoded=await decodeCsvFile(file);const rows=parseCsv(decoded.text);let names=rows.map(r=>(r[0]||"").trim()).filter(Boolean);if(names.length&&["生物名","魚種名","種名","地点名","name"].includes(names[0].toLowerCase()))names.shift();names=[...new Set(names)];if(target==="fish"){if(mode==="replace"&&!confirm("魚類マスターをCSVの内容に置き換えます。よろしいですか？"))return;db.fishMaster=mode==="replace"?names:[...new Set([...db.fishMaster,...names])]}else{db.locations=[...new Set([...db.locations,...names])]};persist("CSVを取り込みました（"+decoded.encoding+"）");renderMasters();renderFishCandidates();alert(names.length+"件を読み込みました。文字コード："+decoded.encoding)}catch(e){alert("CSVを読み込めませんでした。\n"+e.message)}}
-async function backup(){await download("魚類調査バックアップ_"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(db,null,2),"application/json")}
-function restore(file){const fr=new FileReader();fr.onload=()=>{try{const x=JSON.parse(fr.result);if(!x||!Array.isArray(x.surveys)||!Array.isArray(x.fishMaster)||!Array.isArray(x.locations))throw Error();if(!confirm("現在の端末内データをバックアップ内容で置き換えます。先に現在のデータをバックアップしましたか？"))return;db=x;selectedFish=null;persist("バックアップを復元しました");renderAll();alert("復元しました")}catch(e){alert("バックアップファイルを読み込めませんでした。")}};fr.readAsText(file)}
+async function backup(){
+  try{
+    // 先行する自動保存をすべて完了させてから、最新データを読み出す。
+    await persistQueue;
+    const snapshot=JSON.parse(JSON.stringify(db));
+    const photos=[];
+    for(const survey of snapshot.surveys||[]){
+      for(const point of survey.environmentPoints||[])for(const photo of point.photos||[])photos.push(photo);
+      for(const fish of survey.fish||[])for(const photo of fish.photos||[])photos.push(photo);
+    }
+    const photoDb=await openPhotoDb();
+    for(const photo of photos){
+      if(!photo.id)photo.id=uid();
+      if(!photo.data){
+        const record=await new Promise((resolve,reject)=>{
+          const tx=photoDb.transaction("photos","readonly");
+          const req=tx.objectStore("photos").get(photo.id);
+          req.onsuccess=()=>resolve(req.result||null);
+          req.onerror=()=>reject(req.error||new Error("写真データを読み出せませんでした。"));
+        });
+        if(record?.blob)photo.data=await blobToDataUrl(record.blob);
+      }
+      if(typeof photo.data!=="string"||!photo.data.startsWith("data:image/")){
+        throw new Error("写真データを取得できませんでした。写真を含む完全なバックアップを作成できません。");
+      }
+    }
+    await download("魚類調査バックアップ_"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(snapshot,null,2),"application/json");
+    $("saveStatus").textContent="写真を含むバックアップを作成しました。";
+  }catch(e){
+    console.error("バックアップに失敗しました",e);
+    alert("バックアップを作成できませんでした。\n"+(e.message||"保存データを確認してください。"));
+  }
+}
+async function restore(file){
+  if(!file)return;
+  try{
+    // 進行中の自動保存を止めてから復元に入る。
+    await persistQueue;
+    const text=await file.text();
+    const x=JSON.parse(text);
+    if(!x||!Array.isArray(x.surveys)||!Array.isArray(x.fishMaster)||!Array.isArray(x.locations)){
+      throw new Error("バックアップの形式が正しくありません。");
+    }
+    const photos=[];
+    for(const survey of x.surveys){
+      if(!survey||typeof survey!=="object")throw new Error("調査データの形式が正しくありません。");
+      for(const point of survey.environmentPoints||[])for(const photo of point.photos||[])photos.push(photo);
+      for(const fish of survey.fish||[])for(const photo of fish.photos||[])photos.push(photo);
+    }
+    const photoRecords=[];
+    for(const photo of photos){
+      if(!photo||typeof photo!=="object")throw new Error("写真データの形式が正しくありません。");
+      if(!photo.id)photo.id=uid();
+      if(typeof photo.data!=="string"||!photo.data.startsWith("data:image/")){
+        throw new Error("バックアップ内に画像データがない写真があります。現在のデータは変更していません。");
+      }
+      const blob=await dataUrlToBlob(photo.data);
+      if(!blob.type.startsWith("image/"))throw new Error("画像データを読み取れませんでした。");
+      photoRecords.push({id:photo.id,blob,mime:blob.type||"image/jpeg"});
+    }
+    if(!confirm("現在の端末内データをバックアップ内容で置き換えます。先に現在のデータをバックアップしましたか？"))return;
+
+    // 写真DBを1トランザクションで置換し、完了イベントまで待つ。
+    await photoTransaction("readwrite",store=>{
+      store.clear();
+      for(const record of photoRecords)store.put(record);
+    });
+
+    db=x;
+    persistedPhotoData.clear();
+    for(const photo of photos)persistedPhotoData.set(photo.id,photo.data);
+    selectedFish=null;
+
+    // 写真の保存完了後に調査データを保存し、保存処理の完了も待つ。
+    await persist("バックアップを復元しました");
+    const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(!saved||!Array.isArray(saved.surveys)||saved.surveys.length!==db.surveys.length){
+      throw new Error("調査データを端末内に保存できませんでした。空き容量やブラウザの保存設定を確認してください。");
+    }
+    renderAll();
+    alert("復元しました。調査データと写真の保存が完了しています。");
+  }catch(e){
+    console.error("バックアップの復元に失敗しました",e);
+    alert("バックアップを復元できませんでした。\n"+(e.message||"ファイルの内容を確認してください。"));
+  }finally{
+    const input=$("restoreFile");
+    if(input)input.value="";
+  }
+}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 ["surveyDate","startTime","endTime","weather","airTemp","waterTemp","notes"].forEach(id=>$(id).addEventListener("change",saveFields));
 $("setStartNow").onclick=()=>{$("startTime").value=localTimeValue();saveFields();};
